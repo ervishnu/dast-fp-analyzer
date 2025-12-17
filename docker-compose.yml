@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dast-fp-backend
+    ports:
+      - "7878:7878"
+    environment:
+      - DEBUG=False
+    restart: unless-stopped
+    networks:
+      - dast-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7878/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dast-fp-frontend
+    ports:
+      - "6767:6767"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - dast-network
+
+networks:
+  dast-network:
+    driver: bridge

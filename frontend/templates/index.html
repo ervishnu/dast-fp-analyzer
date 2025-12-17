@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAST False Positive Analyzer</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ DAST False Positive Analyzer</h1>
+            <p class="subtitle">Agentic AI-powered vulnerability analysis</p>
+        </header>
+
+        <!-- Tab Navigation -->
+        <div class="tabs-container card">
+            <div class="tabs-nav">
+                <button class="tab-btn active" data-tab="config">
+                    <span class="tab-icon">⚙️</span>
+                    <span class="tab-label">LM Studio Configuration</span>
+                </button>
+                <button class="tab-btn" data-tab="analysis">
+                    <span class="tab-icon">🔍</span>
+                    <span class="tab-label">Vulnerability Analysis</span>
+                </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="tabs-content">
+                <!-- Configuration Tab -->
+                <div class="tab-pane active" id="tab-config">
+                    <div class="config-form">
+                        <div class="form-group">
+                            <label for="lmStudioUrl">LM Studio URL</label>
+                            <input type="text" id="lmStudioUrl" value="http://localhost:1234/v1" placeholder="http://localhost:1234/v1">
+                        </div>
+                        
+                        <!-- Available Models Section -->
+                        <div class="form-group">
+                            <label>Available Models</label>
+                            <div class="button-group">
+                                <button id="fetchModelsBtn" class="btn btn-secondary" type="button">
+                                    <span id="fetchModelsText">Fetch Available Models</span>
+                                    <span id="fetchModelsSpinner" class="spinner" style="display: none;"></span>
+                                </button>
+                            </div>
+                            <div id="modelsListContainer" style="display: none; margin-top: 1rem;">
+                                <div id="modelsList" class="models-list"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="modelName">Model Name</label>
+                            <input type="text" id="modelName" value="local-model" placeholder="local-model">
+                            <small style="color: #64748b; margin-top: 0.25rem; display: block;">
+                                Click "Fetch Available Models" to see loaded models, then copy the ID here
+                            </small>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="temperature">Temperature</label>
+                                <input type="number" id="temperature" value="0.1" step="0.1" min="0" max="2">
+                                <small style="color: #64748b; margin-top: 0.25rem; display: block;">
+                                    Lower = more focused, Higher = more creative
+                                </small>
+                            </div>
+                            <div class="form-group">
+                                <label for="maxTokens">Max Tokens</label>
+                                <input type="number" id="maxTokens" value="2048" step="100" min="100">
+                                <small style="color: #64748b; margin-top: 0.25rem; display: block;">
+                                    Maximum response length (no limit)
+                                </small>
+                            </div>
+                            <div class="form-group">
+                                <label for="timeout">Timeout (s)</label>
+                                <input type="number" id="timeout" value="120" step="10" min="10">
+                                <small style="color: #64748b; margin-top: 0.25rem; display: block;">
+                                    Request timeout in seconds (no limit)
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <div class="button-group">
+                            <button id="testConnectionBtn" class="btn btn-secondary">
+                                🔌 Test Connection
+                            </button>
+                            <button id="saveConfigBtn" class="btn btn-primary">
+                                💾 Save Configuration
+                            </button>
+                        </div>
+                        
+                        <div id="configStatus" class="status-message"></div>
+                    </div>
+                </div>
+
+                <!-- Analysis Tab -->
+                <div class="tab-pane" id="tab-analysis">
+                    <form id="analysisForm">
+                        <div class="form-group">
+                            <label for="vulnerabilityName">Vulnerability Name *</label>
+                            <input type="text" id="vulnerabilityName" required placeholder="e.g., SQL Injection, XSS, CSRF">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="attackRequest">Attack Request *</label>
+                            <textarea id="attackRequest" rows="10" required placeholder="Paste the attack request here...
+
+Example:
+GET /api/users?id=1' OR '1'='1 HTTP/1.1
+Host: example.com
+User-Agent: Mozilla/5.0"></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="serverResponse">Server Response *</label>
+                            <textarea id="serverResponse" rows="10" required placeholder="Paste the server response here...
+
+Example:
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{&quot;error&quot;: &quot;Invalid syntax&quot;}"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-analyze" id="analyzeBtn">
+                            <span class="btn-text">🚀 Analyze Vulnerability</span>
+                            <span class="spinner" style="display: none;"></span>
+                        </button>
+                    </form>
+                    
+                    <!-- Prompt Section -->
+                    <div class="prompt-section" id="promptSection" style="display: none;">
+                        <div class="prompt-header">
+                            <h2>📝 Prompts Sent to LLM</h2>
+                            <button id="togglePromptBtn" class="btn btn-secondary btn-sm">
+                                <span id="togglePromptIcon">▼</span> Show Prompts
+                            </button>
+                        </div>
+                        <div id="promptContent" class="prompt-content" style="display: none;">
+                            <div class="prompt-item">
+                                <h3>System Prompt</h3>
+                                <div class="prompt-box" id="systemPrompt"></div>
+                                <button class="btn btn-secondary btn-sm copy-btn" onclick="copyToClipboard('systemPrompt')">
+                                    📋 Copy System Prompt
+                                </button>
+                            </div>
+                            <div class="prompt-item">
+                                <h3>User Prompt</h3>
+                                <div class="prompt-box" id="userPrompt"></div>
+                                <button class="btn btn-secondary btn-sm copy-btn" onclick="copyToClipboard('userPrompt')">
+                                    📋 Copy User Prompt
+                                </button>
+                            </div>
+                            <div class="prompt-item">
+                                <h3>Full Payload (JSON)</h3>
+                                <div class="prompt-box" id="fullPayload"></div>
+                                <button class="btn btn-secondary btn-sm copy-btn" onclick="copyToClipboard('fullPayload')">
+                                    📋 Copy Full Payload
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Results Section (inside analysis tab) -->
+                    <div class="results-section" id="resultsSection" style="display: none;">
+                        <div class="results-header">
+                            <h2>📊 Analysis Results</h2>
+                            <button id="clearResultsBtn" class="btn btn-secondary btn-sm">
+                                🗑️ Clear Results
+                            </button>
+                        </div>
+                        <div id="results"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
